@@ -1,16 +1,16 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /app
 
 COPY . ./
-
 WORKDIR /app/Altair.Api
 
-RUN dotnet restore
+RUN dotnet publish -c Release -o /app/out
 
-RUN dotnet publish -c Release -o out
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+WORKDIR /app
 
-ENV ASPNETCORE_ENVIRONMENT=Production
+COPY --from=build /app/out ./
 
 EXPOSE 8080
 
-ENTRYPOINT ["dotnet", "./out/Altair.Api.dll"]
+ENTRYPOINT ["dotnet", "Altair.Api.dll"]
