@@ -1,8 +1,10 @@
 
+using System.IO.Compression;
 using Altair.Application;
 using Altair.Middleware;
 using Gotenberg.Sharp.API.Client.Domain.Settings;
 using Gotenberg.Sharp.API.Client.Extensions;
+using Microsoft.AspNetCore.ResponseCompression;
 using Scalar.AspNetCore;
 
 namespace Altair.Api;
@@ -16,6 +18,16 @@ public class Program
         builder.Services.InjectApplication();
 
         builder.Services.AddControllers();
+        builder.Services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/problem+json"]);
+        });
+        builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+        {
+            options.Level = CompressionLevel.Optimal;
+        });
 
         builder.Services.AddOpenApi();
 
@@ -38,6 +50,8 @@ public class Program
         builder.Services.AddGotenbergSharpClient();
 
         var app = builder.Build();
+
+        app.UseResponseCompression();
 
         app.UseMiddleware<DefaultMiddleware>();
 
